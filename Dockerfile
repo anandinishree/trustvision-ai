@@ -1,7 +1,7 @@
 FROM node:22-bookworm AS frontend-build
 WORKDIR /workspace
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile
+RUN npm install -g pnpm@10.18.3 && pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
 
