@@ -1,0 +1,8 @@
+{
+  "name": "Remix TrustVision AI",
+  "description": "Multimodal deepfake detection and digital media forensics research platform for image, video, and audio verification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

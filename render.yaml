@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: trustvision-ai
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: TRUSTVISION_DATABASE_PATH
+        value: /tmp/trustvision.sqlite3
+      - key: TRUSTVISION_UPLOAD_DIR
+        value: /tmp/trustvision/uploads
+      - key: TRUSTVISION_SEED_TEST_USER
+        value: "false"
