@@ -11,6 +11,7 @@ interface ForensicsContextValue {
   analyses: AnalysisRecord[];
   backendState: BackendConnectionState;
   backendVersion?: string;
+  modelsLoaded?: boolean;
   preferences: AppPreferences;
   profile: ResearcherProfile;
   session: AuthenticatedSession | null;
@@ -20,6 +21,7 @@ interface ForensicsContextValue {
   isLoadingAnalyses: boolean;
   lastError: string | null;
   signOut: () => Promise<void>;
+  establishSession: (user: AuthenticatedSession) => void;
   checkBackendHealth: () => Promise<boolean>;
   refreshAnalyses: () => Promise<void>;
   addOrUpdateAnalysis: (record: AnalysisRecord) => Promise<void>;
@@ -34,7 +36,8 @@ const ForensicsContext = createContext<ForensicsContextValue | null>(null);
 function loadPreferences(): AppPreferences {
   try {
     const raw = localStorage.getItem(STORAGE_PREFS_KEY);
-    return raw ? { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) } : DEFAULT_PREFERENCES;
+    const saved = raw ? { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) } : DEFAULT_PREFERENCES;
+    return import.meta.env.PROD ? { ...saved, apiBaseUrl: '' } : saved;
   } catch {
     return DEFAULT_PREFERENCES;
   }
@@ -48,8 +51,14 @@ export const ForensicsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [backendState, setBackendState] = useState<BackendConnectionState>('checking');
   const [backendVersion, setBackendVersion] = useState<string>();
+  const [modelsLoaded, setModelsLoaded] = useState<boolean>();
   const [isLoadingAnalyses, setIsLoadingAnalyses] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
+
+  const establishSession = useCallback((user: AuthenticatedSession) => {
+    setSession(user);
+    setProfile({ fullName: user.fullName, role: user.role, institution: user.institution, email: user.email, avatarUrl: DEFAULT_RESEARCHER_PROFILE.avatarUrl });
+  }, []);
 
   useEffect(() => {
     // Remove old browser-only sample history. Analysis records are stored in SQLite by the API.
@@ -87,11 +96,13 @@ export const ForensicsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const health = await forensicsApi.checkHealth(preferences.apiBaseUrl);
       setBackendState('connected');
       setBackendVersion(health.version);
+      setModelsLoaded(health.models_loaded);
       setLastError(null);
       return true;
     } catch {
       setBackendState('disconnected');
       setBackendVersion(undefined);
+      setModelsLoaded(undefined);
       return false;
     }
   }, [preferences.apiBaseUrl]);
@@ -142,12 +153,12 @@ export const ForensicsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const value = useMemo<ForensicsContextValue>(() => ({
-    analyses, backendState, backendVersion, preferences,
+    analyses, backendState, backendVersion, modelsLoaded, preferences,
     profile, session, isAuthenticated: session !== null, isAuthLoading,
-    databaseConfigured: true, isLoadingAnalyses, lastError, signOut,
+    databaseConfigured: true, isLoadingAnalyses, lastError, signOut, establishSession,
     checkBackendHealth, refreshAnalyses, addOrUpdateAnalysis, getAnalysisById,
     deleteLocalAnalysis, updatePreferences, updateProfile,
-  }), [analyses, backendState, backendVersion, preferences, profile, session, isAuthLoading, isLoadingAnalyses, lastError, signOut, checkBackendHealth, refreshAnalyses, addOrUpdateAnalysis, getAnalysisById, deleteLocalAnalysis, updatePreferences, updateProfile]);
+  }), [analyses, backendState, backendVersion, modelsLoaded, preferences, profile, session, isAuthLoading, isLoadingAnalyses, lastError, signOut, establishSession, checkBackendHealth, refreshAnalyses, addOrUpdateAnalysis, getAnalysisById, deleteLocalAnalysis, updatePreferences, updateProfile]);
 
   return <ForensicsContext.Provider value={value}>{children}</ForensicsContext.Provider>;
 };

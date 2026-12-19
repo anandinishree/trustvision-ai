@@ -9,7 +9,7 @@ export const DEFAULT_RESEARCHER_PROFILE: ResearcherProfile = {
 };
 
 export const DEFAULT_PREFERENCES: AppPreferences = {
-  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '',
+  apiBaseUrl: import.meta.env.PROD ? '' : import.meta.env.VITE_API_BASE_URL || '',
   defaultReportFormat: 'json',
   autoComputeSha256: true,
   reducedMotion: false,

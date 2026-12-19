@@ -14,6 +14,45 @@ from app.schemas.analysis import AnalysisResponse
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+MEDIA_EXTENSIONS = {"image": ALLOWED_EXTENSIONS, "video": {".mp4", ".mov"}, "pdf": {".pdf"}}
+
+
+def validate_video_container(path: Path, size: int) -> None:
+    # Inspect top-level ISO BMFF / QuickTime atoms without executing the file.
+    atoms: set[bytes] = set()
+    offset = 0
+    with path.open("rb") as source:
+        for _ in range(10000):
+            if offset == size:
+                break
+            source.seek(offset)
+            header = source.read(8)
+            if len(header) != 8:
+                raise HTTPException(415, "Invalid MP4 or MOV container.")
+            length, atom = int.from_bytes(header[:4], "big"), header[4:]
+            minimum = 8
+            if length == 1:
+                length = int.from_bytes(source.read(8), "big")
+                minimum = 16
+            elif length == 0:
+                length = size - offset
+            if length < minimum or offset + length > size:
+                raise HTTPException(415, "Invalid MP4 or MOV container.")
+            atoms.add(atom)
+            offset += length
+        else:
+            raise HTTPException(415, "Video container has too many elements.")
+    if b"mdat" not in atoms or not ({b"moov", b"moof"} & atoms):
+        raise HTTPException(415, "Video container is missing media or movie data.")
+
+
+def validate_pdf(path: Path, size: int) -> None:
+    with path.open("rb") as source:
+        header = source.read(8)
+        source.seek(max(0, size - 4096))
+        tail = source.read()
+    if not header.startswith(b"%PDF-") or b"%%EOF" not in tail:
+        raise HTTPException(415, "Uploaded file is not a supported PDF document.")
 
 
 class AnalysisService:
@@ -24,12 +63,12 @@ class AnalysisService:
         self._lock = asyncio.Lock()
 
     async def create(self, upload: UploadFile, media_type: str | None) -> AnalysisResponse:
-        if media_type not in (None, "image"):
-            raise HTTPException(415, "Phase 1 currently supports image analysis only.")
         filename = Path(upload.filename or "upload").name
         extension = Path(filename).suffix.lower()
-        if extension not in ALLOWED_EXTENSIONS:
-            raise HTTPException(415, "Supported image extensions: .jpg, .jpeg, .png, .webp.")
+        kind = media_type or next((key for key, extensions in MEDIA_EXTENSIONS.items() if extension in extensions), "")
+        if kind not in MEDIA_EXTENSIONS or extension not in MEDIA_EXTENSIONS[kind]:
+            raise HTTPException(415, "Choose an image (JPG, PNG, WebP), video (MP4, MOV), or PDF matching the selected type.")
+        limit = min(self.settings.max_upload_bytes, 25 * 1024 * 1024 if kind == "image" else 50 * 1024 * 1024)
 
         self.settings.upload_dir.mkdir(parents=True, exist_ok=True)
         analysis_id = str(uuid.uuid4())
@@ -40,32 +79,40 @@ class AnalysisService:
             with temp_path.open("xb") as target:
                 while chunk := await upload.read(1024 * 1024):
                     size += len(chunk)
-                    if size > self.settings.max_upload_bytes:
-                        raise HTTPException(413, "Image exceeds the configured upload size limit.")
+                    if size > limit:
+                        raise HTTPException(413, "File exceeds the upload size limit.")
                     digest.update(chunk)
                     target.write(chunk)
             if size == 0:
-                raise HTTPException(400, "Uploaded image is empty.")
-            try:
-                with Image.open(temp_path) as image:
-                    image.verify()
-                with Image.open(temp_path) as image:
-                    if image.format not in ALLOWED_FORMATS:
-                        raise HTTPException(415, "File content is not a supported JPEG, PNG, or WebP image.")
-                    width, height = image.size
-            except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
-                raise HTTPException(415, "Uploaded file is not a valid supported image.") from exc
+                raise HTTPException(400, "Uploaded file is empty.")
+            details: dict[str, object] = {}
+            if kind == "image":
+                try:
+                    with Image.open(temp_path) as image:
+                        if image.format not in ALLOWED_FORMATS:
+                            raise HTTPException(415, "File content is not a supported image.")
+                        image.verify()
+                    with Image.open(temp_path) as image:
+                        details = {"width": image.width, "height": image.height}
+                except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+                    raise HTTPException(415, "Uploaded file is not a valid supported image.") from exc
+            elif kind == "video":
+                validate_video_container(temp_path, size)
+            else:
+                validate_pdf(temp_path, size)
 
             safe_path = self.settings.upload_dir / f"{analysis_id}{extension}"
             temp_path.replace(safe_path)
             now = datetime.now(timezone.utc)
             record = AnalysisResponse(
                 analysis_id=analysis_id,
+                media_type=kind,
                 status="queued",
                 created_at=now,
                 sha256_hash=digest.hexdigest(),
-                metadata={"file_name": filename, "file_size_bytes": size, "mime_type": upload.content_type or "", "extension": extension[1:].upper(), "width": width, "height": height},
-                evidence_summary=["File signature and decodable image content validated.", "SHA-256 digest calculated on the server."],
+                model_name="InceptionV3" if kind == "image" else "No model configured",
+                metadata={"file_name": filename, "file_size_bytes": size, "mime_type": upload.content_type or "", "extension": extension[1:].upper(), **details},
+                evidence_summary=[f"Supported {kind} file structure checked.", "SHA-256 digest calculated on the server."],
             )
             async with self._lock:
                 self.records[analysis_id] = record
@@ -81,6 +128,8 @@ class AnalysisService:
             self.records[analysis_id] = record.model_copy(update={"status": "processing"})
         started = time.perf_counter()
         try:
+            if record.media_type != "image":
+                raise InferenceUnavailable(f"No trained {record.media_type} detection model is configured.")
             if not self.inference.ready:
                 raise InferenceUnavailable(self.inference.error or "No trained checkpoint available.")
             with Image.open(path) as image:

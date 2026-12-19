@@ -31,8 +31,8 @@ export const SettingsPage: React.FC = () => {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !email.includes('@')) {
-      setProfileError('Please provide a valid researcher name and email address.');
+    if (!fullName.trim() || (email && !email.includes('@'))) {
+      setProfileError('Please provide a name and a valid email address if entered.');
       return;
     }
     setProfileError(null);
@@ -51,7 +51,7 @@ export const SettingsPage: React.FC = () => {
   };
 
   const handleSaveApiUrl = async () => {
-    const cleaned = apiBaseUrl.trim().replace(/\/+$/, '') || 'http://localhost:8000';
+    const cleaned = import.meta.env.PROD ? '' : apiBaseUrl.trim().replace(/\/+$/, '');
     setApiBaseUrl(cleaned);
     updatePreferences({ apiBaseUrl: cleaned });
     setPrefsSaved(true);
@@ -220,13 +220,14 @@ export const SettingsPage: React.FC = () => {
           <div className="space-y-4">
             <div>
               <label htmlFor="api-base-url" className="block text-xs font-medium text-slate-300 mb-1.5">
-                FastAPI Base URL (<code className="font-mono text-slate-400">VITE_API_BASE_URL</code>)
+                {import.meta.env.PROD ? 'Backend connection' : 'FastAPI base URL'}
               </label>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   id="api-base-url"
                   type="url"
-                  value={apiBaseUrl}
+                  disabled={import.meta.env.PROD}
+                  value={import.meta.env.PROD ? window.location.origin : apiBaseUrl}
                   onChange={(e) => setApiBaseUrl(e.target.value)}
                   className="flex-1 rounded-lg border border-slate-700 bg-[#080C14]/85 px-3 py-2 text-sm font-mono text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
                 />

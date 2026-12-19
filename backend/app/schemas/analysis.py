@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 class AnalysisResponse(BaseModel):
     analysis_id: str
-    media_type: Literal["image"] = "image"
+    media_type: Literal["image", "video", "pdf"] = "image"
     status: Literal["queued", "processing", "completed", "failed"]
     prediction: Literal["real", "fake", "inconclusive"] = "inconclusive"
     real_probability: float | None = None

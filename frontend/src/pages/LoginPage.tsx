@@ -10,14 +10,12 @@ type AuthMode = 'signin' | 'signup';
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated, isAuthLoading } = useForensicsStore();
+  const { isAuthenticated, isAuthLoading, establishSession, backendState } = useForensicsStore();
   const redirectTarget = (location.state as { from?: string } | null)?.from || '/dashboard';
   const [mode, setMode] = useState<AuthMode>('signin');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
-  const [institution, setInstitution] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -37,25 +35,22 @@ export const LoginPage: React.FC = () => {
       setError('Password must be at least 8 characters.');
       return;
     }
-    if (mode === 'signup' && (!fullName.trim() || !contactEmail.includes('@') || !institution.trim())) {
-      setError('Enter your name, a contact email, and institution.');
-      return;
-    }
     setBusy(true);
     try {
+      let user;
       if (mode === 'signup') {
-        await registerLocalAccount({
+        user = await registerLocalAccount({
           username: cleanUsername,
           password,
-          fullName,
+          fullName: cleanUsername,
           contactEmail,
-          institution,
+          institution: '',
           role: 'Digital Media Forensics Investigator',
         });
       } else {
-        await loginLocalAccount(cleanUsername, password);
+        user = await loginLocalAccount(cleanUsername, password);
       }
-      navigate(redirectTarget, { replace: true });
+      establishSession(user);
     } catch (cause) {
       setError(authErrorMessage(cause));
     } finally {
@@ -68,8 +63,9 @@ export const LoginPage: React.FC = () => {
       <section className="w-full max-w-lg rounded-3xl border border-slate-800 bg-[#0A0F1A]/90 p-6 sm:p-9 shadow-2xl shadow-black/40">
         <div className="mb-8 flex items-center justify-between gap-4">
           <Logo size={28} />
-          <span className="inline-flex items-center gap-2 text-xs text-slate-400"><LockKeyhole className="h-4 w-4 text-sky-400" /> SQLite test login</span>
+          <span className="inline-flex items-center gap-2 text-xs text-slate-400"><LockKeyhole className="h-4 w-4 text-sky-400" /> Secure sign in</span>
         </div>
+        <p role="status" className="mb-4 text-xs text-slate-400">Backend <span className={backendState === 'connected' ? 'text-emerald-400' : 'text-amber-300'}>{backendState === 'connected' ? 'connected' : backendState === 'checking' ? 'connecting' : 'unavailable'}</span></p>
         <div className="mb-7">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-400">TrustVision AI</p>
           <h1 className="mt-2 font-display text-2xl font-semibold">{mode === 'signup' ? 'Create an account' : 'Sign in'}</h1>
@@ -97,18 +93,10 @@ export const LoginPage: React.FC = () => {
           {mode === 'signup' && (
             <>
               <label className="block text-sm text-slate-300">
-                Full name
-                <input required autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#060A11] px-3.5 py-3 text-slate-100 outline-none focus:border-blue-500" />
+                Contact email <span className="text-slate-500">(optional)</span>
+                <input type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#060A11] px-3.5 py-3 text-slate-100 outline-none focus:border-blue-500" />
               </label>
-              <label className="block text-sm text-slate-300">
-                Contact email <span className="text-slate-500">(not used to sign in)</span>
-                <input required type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#060A11] px-3.5 py-3 text-slate-100 outline-none focus:border-blue-500" />
-              </label>
-              <label className="block text-sm text-slate-300">
-                Institution
-                <input required autoComplete="organization" value={institution} onChange={(event) => setInstitution(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#060A11] px-3.5 py-3 text-slate-100 outline-none focus:border-blue-500" />
-              </label>
-              <p className="text-xs leading-relaxed text-amber-200/90">Contact email is not verified and cannot be used for password recovery. Authentication uses the unique username. Configure a recovery method before using this for sensitive data.</p>
+              <p className="text-xs leading-relaxed text-slate-400">You can add profile details later. Contact email is not used for password recovery.</p>
             </>
           )}
           <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50">

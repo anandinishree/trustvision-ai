@@ -4,9 +4,15 @@ import { Link } from 'react-router-dom';
 import { useForensicsStore } from '../hooks/useForensicsStore';
 
 export const ServiceStatusBanner: React.FC = () => {
-  const { backendState, preferences, checkBackendHealth } = useForensicsStore();
+  const { backendState, modelsLoaded, preferences, checkBackendHealth } = useForensicsStore();
   const [dismissed, setDismissed] = useState(false);
-  if (backendState === 'connected' || dismissed) return null;
+  if (backendState === 'connected') return (
+    <div role="status" className="rounded-xl border border-emerald-500/20 bg-emerald-950/15 px-4 py-2.5 text-xs text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="font-semibold text-emerald-300">Backend connected</span>
+      <span>{modelsLoaded ? 'Image model ready' : 'Detection model not configured'}</span>
+    </div>
+  );
+  if (dismissed) return null;
 
   return (
     <div className="rounded-2xl border border-amber-500/25 bg-amber-950/15 px-4 py-3 text-slate-200 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -15,7 +21,7 @@ export const ServiceStatusBanner: React.FC = () => {
         <div className="text-xs leading-relaxed text-slate-300">
           <span className="font-semibold text-amber-200">Analysis service unavailable.</span>{' '}
           No client-side prediction is generated. Start the FastAPI service at{' '}
-          <code className="font-mono text-sky-200">{preferences.apiBaseUrl}</code> before submitting media.
+          <code className="font-mono text-sky-200">{preferences.apiBaseUrl || window.location.origin}</code> before submitting media.
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">

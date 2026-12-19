@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import uuid
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import json
@@ -27,27 +27,27 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="TrustVision AI API", version="0.1.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_credentials=False, allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_credentials=False, allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["*"])
 
 
 class RegisterInput(BaseModel):
     username: str = Field(min_length=3, max_length=24, pattern=r"^[a-zA-Z0-9._-]+$")
     password: str = Field(min_length=8, max_length=128)
-    full_name: str = Field(min_length=1, max_length=120)
-    contact_email: str = Field(min_length=3, max_length=254)
-    institution: str = Field(min_length=1, max_length=160)
+    full_name: str = Field(default="", max_length=120)
+    contact_email: str = Field(default="", max_length=254)
+    institution: str = Field(default="", max_length=160)
     role: str = Field(default="Digital Media Forensics Investigator", max_length=100)
 
 
 class LoginInput(BaseModel):
-    username: str
-    password: str
+    username: str = Field(max_length=24)
+    password: str = Field(max_length=128)
 
 
 class ProfileInput(BaseModel):
     full_name: str = Field(min_length=1, max_length=120)
-    contact_email: str = Field(min_length=3, max_length=254)
-    institution: str = Field(min_length=1, max_length=160)
+    contact_email: str = Field(default="", max_length=254)
+    institution: str = Field(default="", max_length=160)
     role: str = Field(default="Digital Media Forensics Investigator", max_length=100)
 
 
@@ -69,7 +69,7 @@ async def register(payload: RegisterInput):
     user_id = str(uuid.uuid4())
     with database.connect() as db:
         try:
-            db.execute("INSERT INTO users(id,username,password_hash,full_name,contact_email,institution,role) VALUES(?,?,?,?,?,?,?)", (user_id, payload.username.strip().lower(), database.hash_password(payload.password), payload.full_name.strip(), payload.contact_email.strip().lower(), payload.institution.strip(), payload.role.strip()))
+            db.execute("INSERT INTO users(id,username,password_hash,full_name,contact_email,institution,role) VALUES(?,?,?,?,?,?,?)", (user_id, payload.username.strip().lower(), database.hash_password(payload.password), payload.full_name.strip() or payload.username.strip(), payload.contact_email.strip().lower(), payload.institution.strip(), payload.role.strip()))
         except Exception as exc:
             if "UNIQUE constraint failed" in str(exc):
                 raise HTTPException(409, "That username is already taken.") from exc
@@ -81,11 +81,18 @@ async def register(payload: RegisterInput):
 
 
 @app.post("/api/v1/auth/login")
-async def login(payload: LoginInput):
+async def login(payload: LoginInput, request: Request):
+    import hashlib
+    client = request.client.host if request.client else "unknown"
+    attempt_key = hashlib.sha256(f"{client}:{payload.username.strip().lower()}".encode()).hexdigest()
+    if not database.login_allowed(attempt_key):
+        raise HTTPException(429, "Too many sign-in attempts. Please try again in 5 minutes.")
     with database.connect() as db:
         row = db.execute("SELECT * FROM users WHERE username=? COLLATE NOCASE", (payload.username.strip(),)).fetchone()
     if not row or not database.verify_password(payload.password, row["password_hash"]):
+        database.record_login_attempt(attempt_key, False)
         raise HTTPException(401, "Invalid username or password.")
+    database.record_login_attempt(attempt_key, True)
     user = dict(row)
     token = database.create_session(user["id"])
     return {"token": token, "user": user_payload(user)}

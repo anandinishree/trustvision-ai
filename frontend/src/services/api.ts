@@ -10,7 +10,7 @@ import type {
   RiskLevel,
 } from '../types/forensics';
 
-const DEFAULT_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+const DEFAULT_BASE_URL = import.meta.env.PROD ? '' : import.meta.env.VITE_API_BASE_URL || '';
 
 function createClient(baseURL: string): AxiosInstance {
   return axios.create({

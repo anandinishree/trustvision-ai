@@ -35,6 +35,10 @@ def initialize() -> None:
             analysis_id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             record_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            key TEXT NOT NULL, attempted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS login_attempts_key_time ON login_attempts(key, attempted_at);
         """)
         if os.getenv("TRUSTVISION_SEED_TEST_USER", "true").lower() == "true":
             db.execute("""INSERT OR IGNORE INTO users
@@ -60,6 +64,21 @@ def verify_password(password: str, encoded: str) -> bool:
         return False
 
 
+def login_allowed(key: str) -> bool:
+    with connect() as db:
+        db.execute("DELETE FROM login_attempts WHERE attempted_at <= datetime('now', '-5 minutes')")
+        count = db.execute("SELECT COUNT(*) FROM login_attempts WHERE key=?", (key,)).fetchone()[0]
+    return count < 8
+
+
+def record_login_attempt(key: str, success: bool) -> None:
+    with connect() as db:
+        if success:
+            db.execute("DELETE FROM login_attempts WHERE key=?", (key,))
+        else:
+            db.execute("INSERT INTO login_attempts(key) VALUES (?)", (key,))
+
+
 def create_session(user_id: str) -> str:
     token = secrets.token_urlsafe(32)
     with connect() as db:
@@ -70,7 +89,7 @@ def create_session(user_id: str) -> str:
 def get_user_for_token(token: str) -> dict | None:
     digest = hashlib.sha256(token.encode()).hexdigest()
     with connect() as db:
-        row = db.execute("SELECT u.* FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=?", (digest,)).fetchone()
+        row = db.execute("SELECT u.* FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.created_at > datetime('now', '-7 days')", (digest,)).fetchone()
     return dict(row) if row else None
 
 

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
-  FileAudio,
   FileImage,
   FileText,
   FileVideo,
@@ -30,7 +29,6 @@ import {
 const TABS: Array<{ id: MediaType; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'image', label: 'Image Examination', icon: FileImage },
   { id: 'video', label: 'Video Examination', icon: FileVideo },
-  { id: 'audio', label: 'Audio Examination', icon: FileAudio },
   { id: 'pdf', label: 'PDF Examination', icon: FileText },
 ];
 
@@ -41,7 +39,8 @@ export const AnalyzePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { preferences, addOrUpdateAnalysis } = useForensicsStore();
 
-  const initialTab: MediaType = 'image';
+  const requestedTab = searchParams.get('tab');
+  const initialTab: MediaType = requestedTab === 'video' || requestedTab === 'pdf' ? requestedTab : 'image';
 
   const [activeTab, setActiveTab] = useState<MediaType>(initialTab);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -100,11 +99,9 @@ export const AnalyzePage: React.FC = () => {
 
   useEffect(() => {
     const param = searchParams.get('tab');
-    if (param && param !== 'image' && !isProcessing) {
-      setSearchParams({ tab: 'image' }, { replace: true });
-      setActiveTab('image');
-    } else if (param === 'image' && param !== activeTab && !isProcessing) {
-      setActiveTab('image');
+    const next = param === 'video' || param === 'pdf' ? param : 'image';
+    if (next !== activeTab && !isProcessing) {
+      setActiveTab(next);
       setSelectedFile(null);
       setValidationError(null);
       setSubmitError(null);
@@ -200,7 +197,7 @@ export const AnalyzePage: React.FC = () => {
                 role="tab"
                 type="button"
                 aria-selected={active}
-                disabled={isProcessing || id !== 'image'}
+                disabled={isProcessing}
                 onClick={() => handleTabChange(id)}
                 className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active ? 'text-white' : 'text-slate-300 hover:text-white'
@@ -220,7 +217,7 @@ export const AnalyzePage: React.FC = () => {
           })}
         </div>
 
-        <p className="text-xs text-slate-500">Only image inference is enabled in the current backend phase. Video, audio, and PDF analysis are unavailable.</p>
+        <p className="text-xs text-slate-400">Choose an image, video, or PDF to upload. Video and PDF files receive file validation and a SHA-256 digest. Detection requires a trained model.</p>
       </div>
 
       {/* Formal 3-stage procedure indicator */}

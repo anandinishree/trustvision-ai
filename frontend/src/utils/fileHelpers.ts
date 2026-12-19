@@ -20,8 +20,8 @@ export const MEDIA_FORMAT_RULES: Record<MediaType, FormatRule> = {
     extensions: ['mp4', 'mov'],
     mimeTypes: ['video/mp4', 'video/quicktime'],
     acceptAttr: '.mp4,.mov,video/mp4,video/quicktime',
-    maxSizeBytes: 150 * 1024 * 1024,
-    label: 'MP4, MOV (max 150 MB)',
+    maxSizeBytes: 50 * 1024 * 1024,
+    label: 'MP4, MOV (max 50 MB)',
   },
   audio: {
     extensions: ['wav', 'mp3'],
@@ -47,7 +47,7 @@ export function validateMediaFile(file: File, expectedType: MediaType): { valid:
   const extMatches = rule.extensions.includes(ext);
   const mimeMatches = mime ? rule.mimeTypes.includes(mime) : true;
 
-  if (!extMatches && !mimeMatches) {
+  if (!extMatches || (mime && mime !== 'application/octet-stream' && !mimeMatches)) {
     return {
       valid: false,
       error: `Unsupported ${expectedType} format "${ext || mime || 'unknown'}". Accepted formats: ${rule.extensions.map((e) => e.toUpperCase()).join(', ')}.`,

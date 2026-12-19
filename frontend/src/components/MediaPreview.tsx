@@ -212,6 +212,8 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
         {previewUrl ? (
           <iframe
             src={previewUrl}
+            sandbox=""
+            referrerPolicy="no-referrer"
             title={`PDF forensic preview for ${fileName}`}
             className="h-full w-full bg-white/95"
           />

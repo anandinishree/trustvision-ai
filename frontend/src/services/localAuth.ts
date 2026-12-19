@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { AuthenticatedSession } from '../types/forensics';
 
 const TOKEN_KEY = 'trustvision_session_v1';
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const API_BASE = import.meta.env.PROD ? '' : import.meta.env.VITE_API_BASE_URL || '';
 type AuthResponse = { token: string; user: AuthenticatedSession };
 
 export function getAuthToken(): string | null {
@@ -54,6 +54,10 @@ export async function logoutLocalAccount() {
 }
 
 export function authErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) return error.response?.data?.detail || 'Could not reach the SQLite test backend. Start the FastAPI service and try again.';
+  if (axios.isAxiosError(error)) {
+    const detail = error.response?.data?.detail;
+    if (typeof detail === 'string') return detail;
+    return error.response ? 'Check your account details and try again.' : 'Could not reach the backend. Please try again shortly.';
+  }
   return error instanceof Error ? error.message : 'Authentication failed.';
 }
