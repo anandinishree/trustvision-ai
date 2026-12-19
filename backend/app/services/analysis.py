@@ -110,7 +110,7 @@ class AnalysisService:
                 status="queued",
                 created_at=now,
                 sha256_hash=digest.hexdigest(),
-                model_name="InceptionV3" if kind == "image" else "No model configured",
+                model_name=self.inference.name if kind == "image" else "No model configured",
                 metadata={"file_name": filename, "file_size_bytes": size, "mime_type": upload.content_type or "", "extension": extension[1:].upper(), **details},
                 evidence_summary=[f"Supported {kind} file structure checked.", "SHA-256 digest calculated on the server."],
             )
@@ -134,11 +134,14 @@ class AnalysisService:
                 raise InferenceUnavailable(self.inference.error or "No trained checkpoint available.")
             with Image.open(path) as image:
                 real, fake = await asyncio.to_thread(self.inference.predict, image.copy())
-            prediction = "fake" if fake >= real else "real"
+            prediction = "fake" if fake >= self.inference.decision_threshold else "real"
             updated = record.model_copy(update={
                 "status": "completed", "prediction": prediction, "real_probability": real,
                 "fake_probability": fake, "risk_level": "high" if prediction == "fake" else "low",
-                "evidence_summary": record.evidence_summary + ["Prediction produced by the configured InceptionV3 checkpoint; this is not proof of authenticity."],
+                "evidence_summary": record.evidence_summary + [
+                    f"Image model decision threshold: {self.inference.decision_threshold:.2f} for the fake score.",
+                    "Model scores are not proof of authenticity.",
+                ],
                 "analyzed_at": datetime.now(timezone.utc), "processing_time_ms": int((time.perf_counter() - started) * 1000),
             })
         except InferenceUnavailable as exc:

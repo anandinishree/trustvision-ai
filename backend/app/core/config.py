@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     upload_dir: Path = Field(default=Path("./data/uploads"), validation_alias="TRUSTVISION_UPLOAD_DIR")
     database_path: Path = Path("./data/trustvision.sqlite3")
-    image_checkpoint: Path | None = None
+    image_checkpoint: Path | None = Path("./models/efficientnetb2_image.pt")
     max_upload_bytes: int = 50 * 1024 * 1024
     cors_origins: str = "http://localhost:3000"
     device: str = "cpu"

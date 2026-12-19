@@ -98,6 +98,7 @@ def evaluate(model, loader, device: str) -> dict[str, object]:
 
 
 def train(args: argparse.Namespace) -> None:
+    import numpy as np
     import torch
     from torch import nn
     from torch.utils.data import DataLoader

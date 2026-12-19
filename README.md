@@ -26,5 +26,6 @@ Render's free web services have ephemeral filesystems, so SQLite data and upload
 - Analysis records are scoped to the authenticated user in SQLite.
 - Image uploads are persisted under the configured upload directory.
 - No sample analysis rows are inserted. The local test account is the only seeded row.
-- Deepfake predictions require a trained InceptionV3 checkpoint. Without one, the API returns an inconclusive result instead of a fabricated prediction.
+- The included EfficientNet-B2 checkpoint analyzes frontal faces in images. Images without a detected face, video and PDF return inconclusive detection results.
+- See the [model card](backend/models/MODEL_CARD.md) for measured accuracy, training provenance, research-use terms and limitations.
 - The current username login has no email verification or password recovery. Treat this deployment as an academic test app, not a production account system.

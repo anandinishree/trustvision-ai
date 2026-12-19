@@ -16,7 +16,7 @@ def test_health_and_model_status_are_explicit():
     assert health.status_code == 200
     assert health.json()["status"] == "healthy"
     assert models.status_code == 200
-    assert models.json()[0]["name"] == "InceptionV3"
+    assert models.json()[0]["name"] in {"InceptionV3", "MobileNetV3Small", "EfficientNetB2", "Image detector"}
     assert models.json()[0]["status"] in {"ready", "checkpoint_required"}
 
 

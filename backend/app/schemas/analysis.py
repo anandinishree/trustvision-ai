@@ -13,7 +13,7 @@ class AnalysisResponse(BaseModel):
     fake_probability: float | None = None
     trust_score: float | None = None
     risk_level: Literal["low", "medium", "high", "inconclusive"] = "inconclusive"
-    model_name: str = "InceptionV3"
+    model_name: str = "Image detector"
     pipeline_version: str = "phase-1"
     created_at: datetime
     analyzed_at: datetime | None = None

@@ -32,7 +32,7 @@ const STAGE_MODALITIES: Array<{
     id: 'image',
     label: 'Image',
     focusLabel: 'Image model availability',
-    detailLine: 'Image inference · checkpoint required',
+    detailLine: 'Image inference · facial media',
   },
   {
     id: 'video',

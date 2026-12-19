@@ -1,0 +1,139 @@
+{
+  "architecture": "MobileNetV3Small",
+  "initialization": "ImageNet pretrained features",
+  "dataset": {
+    "name": "FaceForensics++ sample via terrich1/ff-images-dataset",
+    "version": "HF main, sampled seed 42, max 3 frames per video",
+    "license": "CC BY-NC 4.0 as stated by dataset publisher",
+    "source": "https://huggingface.co/datasets/terrich1/ff-images-dataset/resolve/main/data/",
+    "sample_counts": {
+      "validation": 724,
+      "train": 4808,
+      "test": 652
+    }
+  },
+  "seed": 42,
+  "best_epoch": 5,
+  "selected_stage": "head epoch 5",
+  "threshold": 0.5,
+  "validation": {
+    "samples": 724,
+    "accuracy": 0.5953038674033149,
+    "balanced_accuracy": 0.6003240740740741,
+    "precision_fake": 0.6597014925373135,
+    "recall_fake": 0.5525,
+    "f1_fake": 0.6013605442176871,
+    "confusion_matrix_real_fake": [
+      [
+        210,
+        114
+      ],
+      [
+        179,
+        221
+      ]
+    ]
+  },
+  "test": {
+    "samples": 652,
+    "accuracy": 0.5337423312883436,
+    "balanced_accuracy": 0.5642063492063492,
+    "precision_fake": 0.6935483870967742,
+    "recall_fake": 0.43,
+    "f1_fake": 0.5308641975308642,
+    "confusion_matrix_real_fake": [
+      [
+        176,
+        76
+      ],
+      [
+        228,
+        172
+      ]
+    ]
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "validation_loss": 0.6578546762466431,
+      "validation_balanced_accuracy": 0.5858024691358025
+    },
+    {
+      "epoch": 2,
+      "validation_loss": 0.6551762223243713,
+      "validation_balanced_accuracy": 0.5909413580246914
+    },
+    {
+      "epoch": 3,
+      "validation_loss": 0.6531847715377808,
+      "validation_balanced_accuracy": 0.600570987654321
+    },
+    {
+      "epoch": 4,
+      "validation_loss": 0.6680028438568115,
+      "validation_balanced_accuracy": 0.6113734567901234
+    },
+    {
+      "epoch": 5,
+      "validation_loss": 0.6421563029289246,
+      "validation_balanced_accuracy": 0.6003240740740741
+    },
+    {
+      "epoch": 6,
+      "validation_loss": 0.64320307970047,
+      "validation_balanced_accuracy": 0.6254629629629629
+    },
+    {
+      "epoch": 7,
+      "validation_loss": 0.7270945310592651,
+      "validation_balanced_accuracy": 0.5953858024691357
+    },
+    {
+      "epoch": 8,
+      "validation_loss": 0.6838279366493225,
+      "validation_balanced_accuracy": 0.5893209876543211
+    },
+    {
+      "epoch": 9,
+      "validation_loss": 0.6807190775871277,
+      "validation_balanced_accuracy": 0.6080555555555556
+    },
+    {
+      "epoch": 10,
+      "validation_loss": 0.7068405747413635,
+      "validation_balanced_accuracy": 0.5883796296296296
+    },
+    {
+      "epoch": 11,
+      "validation_loss": 0.718238115310669,
+      "validation_balanced_accuracy": 0.5845370370370371
+    },
+    {
+      "epoch": 12,
+      "validation_loss": 0.7353681325912476,
+      "validation_balanced_accuracy": 0.5802777777777778
+    },
+    {
+      "epoch": 13,
+      "validation_loss": 0.7700014710426331,
+      "validation_balanced_accuracy": 0.572932098765432
+    }
+  ],
+  "fine_tune_history": [
+    {
+      "epoch": 1,
+      "validation_loss": 0.6845280528068542,
+      "validation_balanced_accuracy": 0.5935493827160494
+    },
+    {
+      "epoch": 2,
+      "validation_loss": 0.6829644441604614,
+      "validation_balanced_accuracy": 0.620216049382716
+    },
+    {
+      "epoch": 3,
+      "validation_loss": 0.7258825302124023,
+      "validation_balanced_accuracy": 0.6124228395061728
+    }
+  ]
+}

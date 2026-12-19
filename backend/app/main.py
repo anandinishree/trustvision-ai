@@ -158,7 +158,7 @@ async def delete_analysis(analysis_id: str, user: dict = Depends(current_user)):
 
 @app.get("/api/v1/models")
 async def list_models() -> list[dict[str, object]]:
-    return [{"name": "InceptionV3", "task": "image real/fake classification", "loaded": inference.ready, "checkpoint_configured": inference.checkpoint is not None, "status": "ready" if inference.ready else "checkpoint_required", "class_mapping": {"real": 0, "fake": 1}}]
+    return [{"name": inference.name, "task": "image real/fake classification", "loaded": inference.ready, "checkpoint_configured": inference.checkpoint is not None, "status": "ready" if inference.ready else "checkpoint_required", "class_mapping": {"real": 0, "fake": 1}}]
 
 
 web_dist = Path(__file__).resolve().parents[2] / "dist"

@@ -1,0 +1,119 @@
+{
+  "architecture": "EfficientNetB2",
+  "initialization": "ThinothW/DFDS-EfficientNet-B2-Deepfake-Detection-Engine",
+  "pretraining_overlap_risk": "Upstream training includes FF++ identities; splits here are video-grouped but cannot establish independence from upstream pretraining.",
+  "dataset": {
+    "name": "FaceForensics++ sample via terrich1/ff-images-dataset",
+    "version": "HF main, sampled seed 42, max 3 frames per video",
+    "license": "CC BY-NC 4.0 as stated by dataset publisher",
+    "source": "https://huggingface.co/datasets/terrich1/ff-images-dataset/resolve/main/data/",
+    "sample_counts": {
+      "test": 652,
+      "validation": 724,
+      "train": 4808
+    }
+  },
+  "seed": 42,
+  "selected_epoch": 2,
+  "baseline_validation": {
+    "samples": 724,
+    "accuracy": 0.7707182320441989,
+    "balanced_accuracy": 0.7681635802469136,
+    "precision_fake": 0.7925,
+    "recall_fake": 0.7925,
+    "f1_fake": 0.7925,
+    "confusion_matrix_real_fake": [
+      [
+        241,
+        83
+      ],
+      [
+        83,
+        317
+      ]
+    ]
+  },
+  "validation": {
+    "samples": 724,
+    "accuracy": 0.8107734806629834,
+    "balanced_accuracy": 0.8055864197530864,
+    "precision_fake": 0.8123515439429929,
+    "recall_fake": 0.855,
+    "f1_fake": 0.8331303288672351,
+    "confusion_matrix_real_fake": [
+      [
+        245,
+        79
+      ],
+      [
+        58,
+        342
+      ]
+    ]
+  },
+  "test": {
+    "samples": 652,
+    "accuracy": 0.8358895705521472,
+    "balanced_accuracy": 0.8288095238095239,
+    "precision_fake": 0.8708860759493671,
+    "recall_fake": 0.86,
+    "f1_fake": 0.8654088050314465,
+    "confusion_matrix_real_fake": [
+      [
+        201,
+        51
+      ],
+      [
+        56,
+        344
+      ]
+    ]
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "validation_loss": 0.5406908725815419,
+      "validation": {
+        "samples": 724,
+        "accuracy": 0.8052486187845304,
+        "balanced_accuracy": 0.7976543209876543,
+        "precision_fake": 0.7963386727688787,
+        "recall_fake": 0.87,
+        "f1_fake": 0.8315412186379928,
+        "confusion_matrix_real_fake": [
+          [
+            235,
+            89
+          ],
+          [
+            52,
+            348
+          ]
+        ]
+      }
+    },
+    {
+      "epoch": 2,
+      "validation_loss": 0.4536950897929665,
+      "validation": {
+        "samples": 724,
+        "accuracy": 0.8107734806629834,
+        "balanced_accuracy": 0.8055864197530864,
+        "precision_fake": 0.8123515439429929,
+        "recall_fake": 0.855,
+        "f1_fake": 0.8331303288672351,
+        "confusion_matrix_real_fake": [
+          [
+            245,
+            79
+          ],
+          [
+            58,
+            342
+          ]
+        ]
+      }
+    }
+  ],
+  "threshold": 0.5
+}
