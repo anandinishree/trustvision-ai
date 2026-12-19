@@ -17,6 +17,7 @@ export const AnalysisResultCard: React.FC<AnalysisResultCardProps> = ({
 }) => {
   const realPct = record.realProbability !== null ? Math.round(record.realProbability * 100) : null;
   const fakePct = record.fakeProbability !== null ? Math.round(record.fakeProbability * 100) : null;
+  const missingScore = record.status === 'queued' || record.status === 'processing' ? 'Processing' : 'Unavailable';
 
   return (
     <div className="glass-panel rounded-2xl p-6 space-y-6">
@@ -34,6 +35,12 @@ export const AnalysisResultCard: React.FC<AnalysisResultCardProps> = ({
         <RiskBadge level={record.riskLevel} size="md" />
       </div>
 
+      {record.errorMessage && (
+        <p role="status" className="rounded-lg border border-amber-500/25 bg-amber-950/15 px-3 py-2 text-sm text-amber-200">
+          {record.errorMessage}
+        </p>
+      )}
+
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 items-center">
         <div className="flex justify-center py-2">
           <TrustScoreGauge score={record.trustScore} riskLevel={record.riskLevel} />
@@ -44,7 +51,7 @@ export const AnalysisResultCard: React.FC<AnalysisResultCardProps> = ({
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="font-medium text-slate-300">Authentic Likelihood</span>
               <span className="font-mono text-emerald-300 tabular-nums">
-                {realPct !== null ? `${realPct}%` : 'Awaiting Backend'}
+                {realPct !== null ? `${realPct}%` : missingScore}
               </span>
             </div>
             <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
@@ -59,7 +66,7 @@ export const AnalysisResultCard: React.FC<AnalysisResultCardProps> = ({
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="font-medium text-slate-300">Synthetic / Manipulation Likelihood</span>
               <span className="font-mono text-rose-300 tabular-nums">
-                {fakePct !== null ? `${fakePct}%` : 'Awaiting Backend'}
+                {fakePct !== null ? `${fakePct}%` : missingScore}
               </span>
             </div>
             <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">

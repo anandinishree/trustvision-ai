@@ -40,7 +40,7 @@ export const TrustScoreGauge: React.FC<TrustScoreGaugeProps> = ({
           width={size}
           height={size * 0.64}
           viewBox={`0 0 ${size} ${size * 0.64}`}
-          aria-label={score !== null ? `${label}: ${clamped} out of 100` : `${label}: Pending inference endpoint`}
+          aria-label={score !== null ? `${label}: ${clamped} out of 100` : `${label}: Not available`}
           role="img"
         >
           <path
@@ -69,7 +69,7 @@ export const TrustScoreGauge: React.FC<TrustScoreGaugeProps> = ({
             {score !== null ? clamped : '—'}
           </span>
           <span className="text-xs text-slate-400">
-            {score !== null ? 'out of 100' : 'Endpoint Required'}
+            {score !== null ? 'out of 100' : 'Not available'}
           </span>
         </div>
       </div>

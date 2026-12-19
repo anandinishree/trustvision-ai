@@ -124,6 +124,11 @@ export const ForensicsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [session?.userId, preferences.apiBaseUrl]);
 
   useEffect(() => { void checkBackendHealth(); }, [checkBackendHealth]);
+  useEffect(() => {
+    if (backendState !== 'disconnected') return;
+    const timer = window.setTimeout(() => void checkBackendHealth(), 15000);
+    return () => window.clearTimeout(timer);
+  }, [backendState, checkBackendHealth]);
   useEffect(() => { if (session?.userId) void refreshAnalyses(); else setAnalyses([]); }, [session?.userId, refreshAnalyses]);
 
   const addOrUpdateAnalysis = useCallback(async (record: AnalysisRecord) => {

@@ -125,14 +125,30 @@ async def health() -> dict[str, object]:
 
 @app.post("/api/v1/analyses")
 async def create_analysis(file: UploadFile = File(...), media_type: str | None = Form(default=None), user: dict = Depends(current_user)):
-    record = await service.create(file, media_type)
+    record = await service.create(file, media_type, user["id"])
     database.save_analysis(user["id"], record.analysis_id, record.model_dump_json())
     return record
 
 
 @app.get("/api/v1/analyses")
 async def list_analyses(limit: int = Query(default=50, ge=1, le=200), user: dict = Depends(current_user)):
-    return [json.loads(record) for record in database.list_analyses(user["id"], limit)]
+    records = [json.loads(record) for record in database.list_analyses(user["id"], limit)]
+    return [await resolve_analysis(user["id"], record) if record.get("status") in {"queued", "processing"} else record for record in records]
+
+
+async def resolve_analysis(user_id: str, saved: dict):
+    analysis_id = saved["analysis_id"]
+    try:
+        latest = await service.get(analysis_id)
+        database.update_analysis(user_id, analysis_id, latest.model_dump_json())
+        return latest
+    except HTTPException as exc:
+        if exc.status_code != 404:
+            raise
+    if saved.get("status") in {"queued", "processing"}:
+        saved.update(status="failed", error="Analysis was interrupted by a server restart. Please submit the file again.", analyzed_at=datetime.now(timezone.utc).isoformat())
+        database.update_analysis(user_id, analysis_id, json.dumps(saved))
+    return saved
 
 
 @app.get("/api/v1/analyses/{analysis_id}")
@@ -140,13 +156,7 @@ async def get_analysis(analysis_id: str, user: dict = Depends(current_user)):
     record = database.read_analysis(user["id"], analysis_id)
     if record is None:
         raise HTTPException(404, "Analysis not found.")
-    try:
-        latest = await service.get(analysis_id)
-        database.save_analysis(user["id"], analysis_id, latest.model_dump_json())
-        return latest
-    except HTTPException:
-        pass
-    return json.loads(record)
+    return await resolve_analysis(user["id"], json.loads(record))
 
 
 @app.delete("/api/v1/analyses/{analysis_id}")

@@ -98,6 +98,11 @@ def save_analysis(user_id: str, analysis_id: str, record_json: str) -> None:
         db.execute("INSERT INTO analyses(analysis_id,user_id,record_json) VALUES(?,?,?) ON CONFLICT(analysis_id) DO UPDATE SET record_json=excluded.record_json", (analysis_id, user_id, record_json))
 
 
+def update_analysis(user_id: str, analysis_id: str, record_json: str) -> None:
+    with connect() as db:
+        db.execute("UPDATE analyses SET record_json=? WHERE user_id=? AND analysis_id=?", (record_json, user_id, analysis_id))
+
+
 def list_analyses(user_id: str, limit: int) -> list[str]:
     with connect() as db:
         rows = db.execute("SELECT record_json FROM analyses WHERE user_id=? ORDER BY created_at DESC LIMIT ?", (user_id, limit)).fetchall()

@@ -147,7 +147,8 @@ export function mapBackendAnalysisToRecord(raw: RawBackendAnalysis, previewUrl?:
 export const forensicsApi = {
   async checkHealth(baseUrl: string = DEFAULT_BASE_URL): Promise<ApiHealthResponse> {
     const client = createClient(baseUrl);
-    const { data } = await client.get<ApiHealthResponse>('/api/v1/health', { timeout: 4500 });
+    // Free Render instances can take about a minute to wake up.
+    const { data } = await client.get<ApiHealthResponse>('/api/v1/health', { timeout: 75000 });
     return data;
   },
 

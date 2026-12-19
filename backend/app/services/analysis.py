@@ -11,6 +11,7 @@ from PIL import Image, UnidentifiedImageError
 from app.core.config import Settings
 from app.ml.image.inference import ImageInference, InferenceUnavailable
 from app.schemas.analysis import AnalysisResponse
+from app.services import database
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -61,8 +62,9 @@ class AnalysisService:
         self.inference = inference
         self.records: dict[str, AnalysisResponse] = {}
         self._lock = asyncio.Lock()
+        self._inference_slot = asyncio.Semaphore(1)
 
-    async def create(self, upload: UploadFile, media_type: str | None) -> AnalysisResponse:
+    async def create(self, upload: UploadFile, media_type: str | None, user_id: str) -> AnalysisResponse:
         filename = Path(upload.filename or "upload").name
         extension = Path(filename).suffix.lower()
         kind = media_type or next((key for key, extensions in MEDIA_EXTENSIONS.items() if extension in extensions), "")
@@ -116,13 +118,13 @@ class AnalysisService:
             )
             async with self._lock:
                 self.records[analysis_id] = record
-            asyncio.create_task(self._process(analysis_id, safe_path))
+            asyncio.create_task(self._process(analysis_id, safe_path, user_id))
             return record
         except Exception:
             temp_path.unlink(missing_ok=True)
             raise
 
-    async def _process(self, analysis_id: str, path: Path) -> None:
+    async def _process(self, analysis_id: str, path: Path, user_id: str) -> None:
         async with self._lock:
             record = self.records[analysis_id]
             self.records[analysis_id] = record.model_copy(update={"status": "processing"})
@@ -132,8 +134,9 @@ class AnalysisService:
                 raise InferenceUnavailable(f"No trained {record.media_type} detection model is configured.")
             if not self.inference.ready:
                 raise InferenceUnavailable(self.inference.error or "No trained checkpoint available.")
-            with Image.open(path) as image:
-                real, fake = await asyncio.to_thread(self.inference.predict, image.copy())
+            async with self._inference_slot:
+                with Image.open(path) as image:
+                    real, fake = await asyncio.to_thread(self.inference.predict, image.copy())
             prediction = "fake" if fake >= self.inference.decision_threshold else "real"
             updated = record.model_copy(update={
                 "status": "completed", "prediction": prediction, "real_probability": real,
@@ -154,6 +157,7 @@ class AnalysisService:
             updated = record.model_copy(update={"status": "failed", "error": f"Image inference failed ({type(exc).__name__}).", "analyzed_at": datetime.now(timezone.utc)})
         async with self._lock:
             self.records[analysis_id] = updated
+        database.update_analysis(user_id, analysis_id, updated.model_dump_json())
 
     async def get(self, analysis_id: str) -> AnalysisResponse:
         async with self._lock:

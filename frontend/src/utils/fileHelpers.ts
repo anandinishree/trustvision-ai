@@ -340,9 +340,10 @@ export function downloadForensicReportJson(record: AnalysisRecord): void {
 }
 
 export function downloadForensicReportMarkdown(record: AnalysisRecord): void {
-  const realPct = record.realProbability !== null ? `${(record.realProbability * 100).toFixed(1)}%` : 'Pending Backend';
-  const fakePct = record.fakeProbability !== null ? `${(record.fakeProbability * 100).toFixed(1)}%` : 'Pending Backend';
-  const scoreText = record.trustScore !== null ? `${record.trustScore}/100` : 'Pending Backend';
+  const missingScore = record.status === 'queued' || record.status === 'processing' ? 'Processing' : 'Unavailable';
+  const realPct = record.realProbability !== null ? `${(record.realProbability * 100).toFixed(1)}%` : missingScore;
+  const fakePct = record.fakeProbability !== null ? `${(record.fakeProbability * 100).toFixed(1)}%` : missingScore;
+  const scoreText = record.trustScore !== null ? `${record.trustScore}/100` : 'Unavailable';
 
   const lines = [
     `# TrustVision AI — Forensic Media Verification Report`,
