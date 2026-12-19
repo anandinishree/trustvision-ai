@@ -20,9 +20,16 @@ def test_health_and_model_status_are_explicit():
     assert models.json()[0]["status"] in {"ready", "checkpoint_required"}
 
 
-def test_rejects_unsupported_image_extension():
+def test_rejects_unsupported_image_extension(tmp_path, monkeypatch):
+    from app import main
+    monkeypatch.setattr(main.settings, "database_path", tmp_path / "test.sqlite3")
+    monkeypatch.setenv("TRUSTVISION_SEED_TEST_USER", "false")
     with TestClient(app) as client:
-        response = client.post("/api/v1/analyses", files={"file": ("payload.txt", b"not an image", "text/plain")})
+        unauthenticated = client.post("/api/v1/analyses", files={"file": ("payload.txt", b"not an image", "text/plain")})
+        assert unauthenticated.status_code == 401
+        registration = client.post("/api/v1/auth/register", json={"username": "extension_test", "password": "TestPassword123!"})
+        headers = {"Authorization": "Bearer " + registration.json()["token"]}
+        response = client.post("/api/v1/analyses", headers=headers, files={"file": ("payload.txt", b"not an image", "text/plain")})
     assert response.status_code == 415
 
 

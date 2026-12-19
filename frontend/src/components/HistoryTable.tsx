@@ -176,7 +176,7 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-4">
-                <TrustScoreGauge score={peekRecord.trustScore} riskLevel={peekRecord.riskLevel} size={148} />
+                <TrustScoreGauge score={peekRecord.trustScore} riskLevel={peekRecord.riskLevel} size={148} label={peekRecord.scoreBasis || 'Trust Score'} />
                 <div className="space-y-2 text-right">
                   <RiskBadge level={peekRecord.riskLevel} size="md" />
                   <p className="text-xs text-slate-300 font-medium">

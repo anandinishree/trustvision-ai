@@ -32,6 +32,7 @@ export interface RawBackendAnalysis {
   real_probability?: number | null;
   fake_probability?: number | null;
   trust_score?: number | null;
+  score_basis?: string | null;
   risk_level?: string;
   model_name?: string;
   pipeline_version?: string;
@@ -61,6 +62,7 @@ export interface RawBackendAnalysis {
       end_sec: number;
       score: number;
     }>;
+    pdf_checks?: Array<{ check_name: string; status: 'Pass' | 'Warning' | 'Flagged'; detail: string; risk_weight: number }>;
   };
   error?: string;
 }
@@ -93,6 +95,7 @@ export function mapBackendAnalysisToRecord(raw: RawBackendAnalysis, previewUrl?:
     realProbability: typeof raw.real_probability === 'number' ? raw.real_probability : null,
     fakeProbability: typeof raw.fake_probability === 'number' ? raw.fake_probability : null,
     trustScore: typeof raw.trust_score === 'number' ? raw.trust_score : null,
+    scoreBasis: raw.score_basis || undefined,
     riskLevel: normalizeRiskLevel(raw.risk_level),
     modelName: raw.model_name || 'TrustVision Backend Model',
     pipelineVersion: raw.pipeline_version || 'FastAPI v1',
@@ -109,6 +112,16 @@ export function mapBackendAnalysisToRecord(raw: RawBackendAnalysis, previewUrl?:
       durationSeconds: typeof meta.duration_seconds === 'number' ? meta.duration_seconds : undefined,
       sampleRateHz: typeof meta.sample_rate_hz === 'number' ? meta.sample_rate_hz : undefined,
       channels: typeof meta.channels === 'number' ? meta.channels : undefined,
+      pdfDetails: meta.pdf_details && typeof meta.pdf_details === 'object' ? (() => {
+        const p = meta.pdf_details as Record<string, unknown>;
+        return {
+          pdfVersion: typeof p.pdf_version === 'string' ? p.pdf_version : undefined,
+          pageCount: typeof p.page_count === 'number' ? p.page_count : undefined,
+          hasJavaScript: Boolean(p.has_javascript), hasAutoAction: Boolean(p.has_auto_action),
+          hasEmbeddedFiles: Boolean(p.has_embedded_files), hasDigitalSignature: Boolean(p.has_digital_signature),
+          isEncrypted: Boolean(p.is_encrypted),
+        };
+      })() : undefined,
     },
     mediaPreviewUrl: previewUrl,
     evidenceSummary: Array.isArray(raw.evidence_summary)
@@ -130,6 +143,9 @@ export function mapBackendAnalysisToRecord(raw: RawBackendAnalysis, previewUrl?:
         manipulationProbability: f.manipulation_probability,
         flagged: f.flagged,
         note: f.note,
+      })),
+      pdfChecks: explain?.pdf_checks?.map((c) => ({
+        checkName: c.check_name, status: c.status, detail: c.detail, riskWeight: c.risk_weight,
       })),
       audioSpectrogramUrl: explain?.spectrogram_url,
       audioAnomalyBands: explain?.audio_anomaly_bands?.map((b) => ({

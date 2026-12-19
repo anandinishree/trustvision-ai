@@ -43,7 +43,7 @@ export const AnalysisResultCard: React.FC<AnalysisResultCardProps> = ({
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 items-center">
         <div className="flex justify-center py-2">
-          <TrustScoreGauge score={record.trustScore} riskLevel={record.riskLevel} />
+          <TrustScoreGauge score={record.trustScore} riskLevel={record.riskLevel} label={record.scoreBasis || 'Trust Score'} />
         </div>
 
         <div className="space-y-4">

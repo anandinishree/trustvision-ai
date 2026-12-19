@@ -76,6 +76,7 @@ export interface AnalysisRecord {
   realProbability: number | null; // 0 to 1, null if awaiting real backend inference
   fakeProbability: number | null; // 0 to 1, null if awaiting real backend inference
   trustScore: number | null; // 0 to 100, null if awaiting real backend inference
+  scoreBasis?: string;
   riskLevel: RiskLevel;
   modelName: string;
   pipelineVersion: string;

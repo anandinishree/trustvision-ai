@@ -12,6 +12,7 @@ from app.core.config import Settings
 from app.ml.image.inference import ImageInference, InferenceUnavailable
 from app.schemas.analysis import AnalysisResponse
 from app.services import database
+from app.services.media_analysis import analyze_pdf, analyze_video, classify_face
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -112,7 +113,8 @@ class AnalysisService:
                 status="queued",
                 created_at=now,
                 sha256_hash=digest.hexdigest(),
-                model_name=self.inference.name if kind == "image" else "No model configured",
+                model_name=self.inference.name if kind == "image" else f"{self.inference.name} + {'frame sampling' if kind == 'video' else 'PDF integrity'}",
+                pipeline_version="media-v2",
                 metadata={"file_name": filename, "file_size_bytes": size, "mime_type": upload.content_type or "", "extension": extension[1:].upper(), **details},
                 evidence_summary=[f"Supported {kind} file structure checked.", "SHA-256 digest calculated on the server."],
             )
@@ -130,21 +132,26 @@ class AnalysisService:
             self.records[analysis_id] = record.model_copy(update={"status": "processing"})
         started = time.perf_counter()
         try:
-            if record.media_type != "image":
-                raise InferenceUnavailable(f"No trained {record.media_type} detection model is configured.")
-            if not self.inference.ready:
+            if record.media_type in {"image", "video"} and not self.inference.ready:
                 raise InferenceUnavailable(self.inference.error or "No trained checkpoint available.")
             async with self._inference_slot:
-                with Image.open(path) as image:
-                    real, fake = await asyncio.to_thread(self.inference.predict, image.copy())
-            prediction = "fake" if fake >= self.inference.decision_threshold else "real"
-            updated = record.model_copy(update={
-                "status": "completed", "prediction": prediction, "real_probability": real,
-                "fake_probability": fake, "risk_level": "high" if prediction == "fake" else "low",
-                "evidence_summary": record.evidence_summary + [
-                    f"Image model decision threshold: {self.inference.decision_threshold:.2f} for the fake score.",
-                    "Model scores are not proof of authenticity.",
-                ],
+                if record.media_type == "image":
+                    with Image.open(path) as image:
+                        real, fake = await asyncio.to_thread(self.inference.predict, image.copy())
+                    prediction, risk = classify_face(fake, self.inference.decision_threshold)
+                    result = {"prediction": prediction, "real_probability": real, "fake_probability": fake,
+                        "trust_score": round(100 * real, 1), "score_basis": "Face model score",
+                        "risk_level": risk,
+                        "evidence_summary": [f"Face model threshold: {self.inference.decision_threshold:.2f}.",
+                            "Model scores are not proof of authenticity."]}
+                elif record.media_type == "video":
+                    result = await asyncio.to_thread(analyze_video, path, self.inference)
+                else:
+                    result = await asyncio.to_thread(analyze_pdf, path, self.inference)
+            metadata = {**record.metadata, **result.pop("metadata", {})}
+            evidence = record.evidence_summary + result.pop("evidence_summary", [])
+            updated = record.model_copy(update={**result,
+                "status": "completed", "metadata": metadata, "evidence_summary": evidence,
                 "analyzed_at": datetime.now(timezone.utc), "processing_time_ms": int((time.perf_counter() - started) * 1000),
             })
         except InferenceUnavailable as exc:
@@ -154,7 +161,7 @@ class AnalysisService:
                 "analyzed_at": datetime.now(timezone.utc), "processing_time_ms": int((time.perf_counter() - started) * 1000),
             })
         except Exception as exc:
-            updated = record.model_copy(update={"status": "failed", "error": f"Image inference failed ({type(exc).__name__}).", "analyzed_at": datetime.now(timezone.utc)})
+            updated = record.model_copy(update={"status": "failed", "error": f"Media analysis failed ({type(exc).__name__}).", "analyzed_at": datetime.now(timezone.utc)})
         async with self._lock:
             self.records[analysis_id] = updated
         database.update_analysis(user_id, analysis_id, updated.model_dump_json())

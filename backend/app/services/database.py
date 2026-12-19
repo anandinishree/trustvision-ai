@@ -3,18 +3,24 @@ import hmac
 import os
 import secrets
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 
 from app.core.config import get_settings
 
 
-def connect() -> sqlite3.Connection:
+@contextmanager
+def connect():
     path = get_settings().database_path
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=20)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA journal_mode=WAL")
-    return db
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
 
 def initialize() -> None:

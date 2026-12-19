@@ -12,6 +12,7 @@ class AnalysisResponse(BaseModel):
     real_probability: float | None = None
     fake_probability: float | None = None
     trust_score: float | None = None
+    score_basis: str | None = None
     risk_level: Literal["low", "medium", "high", "inconclusive"] = "inconclusive"
     model_name: str = "Image detector"
     pipeline_version: str = "phase-1"

@@ -1,6 +1,6 @@
 # TrustVision AI backend
 
-The FastAPI service handles username authentication, SQLite analysis history, file validation and SHA-256 hashing. Image inference uses a face-trained classifier when its checkpoint is present. Video and PDF uploads are validated and hashed, with detection marked inconclusive.
+The FastAPI service handles username authentication, SQLite analysis history, file validation and SHA-256 hashing. Images and sampled video frames use the face-trained classifier. PDFs receive structural and digital-signature checks, with optional analysis of embedded faces.
 
 ## Local setup
 
@@ -11,6 +11,14 @@ Use Python 3.11 and install `requirements.txt` in a virtual environment. Start t
 The detector uses EfficientNet-B2 and selects the largest frontal face found by OpenCV. Images without a detected face return an inconclusive result. The checkpoint produces model scores, which are not proof of authenticity. Scores and accuracy can change with compression, new generators and different face crops.
 
 See `models/MODEL_CARD.md` for training provenance, evaluation and usage limits. The included sample manifest records source video IDs and split assignments. The training script rejects source IDs shared across splits. The sample is for research use and its source terms apply.
+
+## Scores and limitations
+
+The face model score is 100 times the model's real-class output. It is not a calibrated probability or proof of authenticity. Scores with a fake-class output from 0.50 up to the checkpoint's decision threshold are inconclusive. Videos sample up to 12 evenly spaced frames and average scores from frames with a detected frontal face. A flagged frame prevents a low-risk result even when the average is low. Audio, other faces and unsampled frames are not assessed.
+
+PDF integrity screening starts at 100 and subtracts the weights shown in the checks. Unsigned or unverifiable documents lose 40 points, signatures without trusted full-file coverage lose 20, and failed signature integrity checks lose 60. Document JavaScript, automatic actions and embedded files also reduce the score. These features can be legitimate. The score does not measure whether document content is true. The document classification remains inconclusive. Up to eight embedded images from the first 12 pages are checked for frontal faces when the model is available.
+
+For trusted PDF signatures, set `PDF_TRUST_ROOTS_PEM` to a PEM file containing the certificate authorities you trust for document signing. No network certificate fetching is enabled. Without configured roots, signatures can be checked for cryptographic integrity but cannot receive trusted full-file status. Encrypted PDFs cannot be inspected.
 
 ## Reproduce training
 
